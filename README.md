@@ -15,8 +15,6 @@ The main focus is the organization and structuring of SQL scripts, including dat
 
 ## 🏗️ Project Structure
 
-The project is organized according to the type of SQL scripts:
-
 ### 📂 Core Structure
 
 * `Customers/ddl/` → Data Definition Language scripts (DDL)
@@ -43,8 +41,6 @@ The project is organized according to the type of SQL scripts:
 
 ## 🧱 Schema Architecture
 
-The database is logically organized into schemas, each with a clearly defined responsibility:
-
 | Schema | Responsibility                                 |
 | ------ | ---------------------------------------------- |
 | `ctg`  | Catalogs: categories, products, reference data |
@@ -58,39 +54,31 @@ The database is logically organized into schemas, each with a clearly defined re
 
 ### 1. Create database
 
-```sql
 Customers/ddl/01-ddl-customers_db.sql
-```
 
 ---
 
 ### 2. Create schemas
 
-```sql
-Customers/ddl/02-ddl-ctg.sql  
-Customers/ddl/03-ddl-cs.sql  
-Customers/ddl/04-ddl-pay.sql  
+Customers/ddl/02-ddl-ctg.sql
+Customers/ddl/03-ddl-cs.sql
+Customers/ddl/04-ddl-pay.sql
 Customers/ddl/05-ddl-ship.sql
-```
 
 ---
 
 ### 3. Create functions
 
-```sql
-Customers/scripts/functions/ctg_functions.sql  
+Customers/scripts/functions/ctg_functions.sql
 Customers/scripts/functions/pay_functions.sql
-```
 
 ---
 
 ### 4. Create triggers
 
-```sql
-Customers/scripts/triggers/generic_triggers.sql  
-Customers/scripts/triggers/ctg_triggers.sql  
+Customers/scripts/triggers/generic_triggers.sql
+Customers/scripts/triggers/ctg_triggers.sql
 Customers/scripts/triggers/ship_triggers.sql
-```
 
 ---
 
@@ -119,46 +107,89 @@ data/sql/shipments/shipment_orders_20260320.sql
 
 ### 6. Execute price conversion
 
-Converts all usd_price values to cop_price using a fixed exchange rate.
-
-```sql
 SELECT ctg.convert_usd_to_cop();
 -- Expected: Rows affected: 46
-```
 
 ---
 
 ### 7. Calculate order totals
 
-Populates the total field in pay.orders based on order items and product prices.
-
-```sql
 SELECT pay.update_total_orders();
 -- Expected: Rows affected: 250
-```
 
 ---
 
 ### 8. Validate load
 
-```sql
-SELECT COUNT(*)
-FROM pay.orders
-WHERE total IS NULL;
+SELECT COUNT(*) FROM pay.orders WHERE total IS NULL;
 -- Expected: 0
 
-SELECT 'cs.addresses'          AS table_name, COUNT(*) AS total FROM cs.addresses
-UNION ALL SELECT 'cs.customers',              COUNT(*) FROM cs.customers
-UNION ALL SELECT 'ctg.categories',            COUNT(*) FROM ctg.categories
-UNION ALL SELECT 'ctg.departments',           COUNT(*) FROM ctg.departments
-UNION ALL SELECT 'ctg.municipalities',        COUNT(*) FROM ctg.municipalities
-UNION ALL SELECT 'ctg.payment_methods',       COUNT(*) FROM ctg.payment_methods
-UNION ALL SELECT 'ctg.products',              COUNT(*) FROM ctg.products
-UNION ALL SELECT 'pay.order_items',           COUNT(*) FROM pay.order_items
-UNION ALL SELECT 'pay.orders',                COUNT(*) FROM pay.orders
-UNION ALL SELECT 'ship.shipment_orders',      COUNT(*) FROM ship.shipment_orders
-UNION ALL SELECT 'ship.ship_company',         COUNT(*) FROM ship.ship_company;
-```
+---
+
+## 🔄 Incremental Loads
+
+Incremental loads are delta files applied on top of the initial load.
+
+### Delta 20260322
+
+data/sql/customers/customers_20260322.sql
+data/sql/customers/addresses_20260322.sql
+data/sql/payments/orders_20260322.sql
+data/sql/payments/orders_items_20260322.sql
+data/sql/shipments/shipment_orders_20260322.sql
+
+---
+
+### Delta 20260323
+
+data/sql/payments/orders_variety_20260323.sql
+data/sql/payments/orders_items_variety_20260323.sql
+data/sql/payments/orders_update_20260323.sql
+data/sql/shipments/shipment_orders_variety_20260323.sql
+
+---
+
+### Delta 20260328
+
+data/sql/customers/customers_20260328.sql
+data/sql/customers/addresses_20260328.sql
+data/sql/payments/orders_20260328.sql
+data/sql/payments/orders_items_20260328.sql
+data/sql/shipments/shipment_orders_20260328.sql
+
+After each delta execution:
+
+SELECT pay.update_total_orders();
+
+SELECT COUNT(*) FROM pay.orders WHERE total IS NULL;
+-- Expected: 0
+
+---
+
+## 🚀 Bulk Load (Summary)
+
+The project includes a pipeline to optimize large-scale data insertion by converting individual INSERT statements into batch transactions and executing them in the correct order.
+
+### 📂 Expected Directory Structure
+
+data/sql/
+├── bulk-load/
+├── catalogs/
+├── customers/
+│   ├── customers_20260328.sql
+│   └── addresses_20260328.sql
+├── payments/
+│   ├── orders_20260328.sql
+│   └── orders_items_20260328.sql
+├── shipments/
+│   └── shipment_orders_20260328.sql
+├── orders_variety_c20260328.sql
+├── orders_items_variety_c20260328.sql
+└── shipment_orders_variety_c20260328.sql
+
+The pipeline executes SQL files respecting foreign key dependencies and supports both full and bulk-only execution modes.
+
+To ensure optimal performance, indexes should be created on foreign key columns before executing bulk loads.
 
 ---
 
@@ -173,7 +204,7 @@ UNION ALL SELECT 'ship.ship_company',         COUNT(*) FROM ship.ship_company;
 
 ## 🚧 Project Status
 
-🔧 In progress — database structure, functions, triggers, and initial data load implemented.
+🔧 In progress — full database pipeline implemented including DDL, functions, triggers, initial load, incremental loads, and bulk load optimization.
 
 ---
 
