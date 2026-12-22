@@ -108,14 +108,14 @@ data/sql/shipments/shipment_orders_20260320.sql
 ### 6. Execute price conversion
 
 SELECT ctg.convert_usd_to_cop();
--- Expected: Rows affected: 46
+-- Expected: Rows affected: 75
 
 ---
 
 ### 7. Calculate order totals
 
 SELECT pay.update_total_orders();
--- Expected: Rows affected: 250
+-- Expected: Rows affected: 5680
 
 ---
 
