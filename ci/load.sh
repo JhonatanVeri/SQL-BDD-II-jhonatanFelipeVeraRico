@@ -10,9 +10,6 @@ run() {
 }
 
 run postgres ddl/01-ddl-customers_db.sql
-# 01 does not switch databases before CREATE SCHEMA, so repeat those statements inside customers_db.
-echo "==> schemas in customers_db"
-grep "^CREATE SCHEMA" ddl/01-ddl-customers_db.sql | psql -X -q -v ON_ERROR_STOP=1 -d customers_db
 for f in ddl/0[2-5]-*.sql \
   scripts/functions/ctg_functions.sql scripts/functions/pay_functions.sql \
   scripts/triggers/generic_triggers.sql scripts/triggers/ctg_triggers.sql scripts/triggers/ship_triggers.sql \
