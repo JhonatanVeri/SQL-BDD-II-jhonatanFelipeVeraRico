@@ -50,6 +50,112 @@ The main focus is the organization and structuring of SQL scripts, including dat
 
 ---
 
+## High-level architecture
+
+```mermaid
+flowchart LR
+    DDL["DDL<br/>Customers/ddl"] --> DB[("customers_db<br/>PostgreSQL")]
+    FN["Functions and triggers"] --> DB
+    DATA["Initial and delta loads"] --> DB
+    DB --> Q["Queries<br/>Customers/dml"]
+    CI["GitHub Actions<br/>ci/load.sh"] -->|"rebuilds on every push"| DB
+```
+
+## Entity-relationship model
+
+```mermaid
+erDiagram
+    cs_addresses {
+        integer id PK
+        varchar customer_id_number FK
+        varchar municipality_code FK
+        varchar street
+        varchar detail
+        varchar postal_code
+        varchar additional_comments
+        timestamp created_at
+        timestamp updated_at
+    }
+    cs_customers {
+        integer id PK
+        varchar id_number
+        date birth_date
+        varchar phone_number
+        varchar name
+        varchar email
+        timestamp created_at
+    }
+    ctg_categories {
+        integer id PK
+        varchar name
+        timestamp created_at
+    }
+    ctg_departments {
+        varchar code PK
+        varchar name
+    }
+    ctg_municipalities {
+        varchar code PK
+        varchar name
+        varchar department_code FK
+    }
+    ctg_payment_methods {
+        integer id PK
+        varchar name
+        timestamp create_at
+    }
+    ctg_products {
+        integer id PK
+        varchar name
+        numeric usd_price
+        numeric cop_price
+        integer category_id FK
+    }
+    pay_order_items {
+        integer id PK
+        varchar order_id FK
+        integer product_id FK
+        integer quantity
+    }
+    pay_orders {
+        varchar id PK
+        varchar customer_id_number FK
+        timestamp order_date
+        numeric total
+        integer payment_method_id FK
+    }
+    ship_ship_company {
+        integer id PK
+        varchar name
+        varchar nit
+        varchar address
+        varchar phone
+        varchar email
+        timestamp created_at
+    }
+    ship_shipment_orders {
+        varchar id PK
+        integer ship_company_id FK
+        varchar order_id FK
+        varchar tracking_code
+        varchar status
+        timestamp shipped_at
+        timestamp delivered_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    cs_customers ||--o{ cs_addresses : "customer_id_number"
+    cs_customers ||--o{ pay_orders : "customer_id_number"
+    ctg_categories |o--o{ ctg_products : "category_id"
+    ctg_departments ||--o{ ctg_municipalities : "department_code"
+    ctg_municipalities ||--o{ cs_addresses : "municipality_code"
+    ctg_payment_methods ||--o{ pay_orders : "payment_method_id"
+    ctg_products ||--o{ pay_order_items : "product_id"
+    pay_orders ||--o{ pay_order_items : "order_id"
+    pay_orders ||--o{ ship_shipment_orders : "order_id"
+    ship_ship_company ||--o{ ship_shipment_orders : "ship_company_id"
+```
+
 ## ⚙️ Execution Steps
 
 ### 1. Create database
